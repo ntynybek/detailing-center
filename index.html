@@ -221,10 +221,6 @@
             >
                 <a-entity id="bowser-model" scale="0.5 0.5 0.5"
                           class="clickable" gesture-handler>
-                    <a-entity id="ar-cube" gltf-model="url(assets/asset.glb)"
-                              visible="false"></a-entity>
-                    <a-entity id="ar-column" gltf-model="url(assets/column.glb)"
-                              visible="false"></a-entity>
                 </a-entity>
             </a-marker>
 
@@ -245,10 +241,9 @@
                 <span class="ar-select-wrap">
                     <!-- Новый узел: добавь GLB в assets и одну строку option ниже. -->
                     <select id="model-select" class="ar-select">
-                        <option value="assets/asset.glb" data-entity="ar-cube">Куб</option>
-                        <option value="assets/column.glb" data-entity="ar-column">Колонна</option>
                         <option value="assets/node-1.glb">Узел-1</option>
                         <option value="assets/node-3.glb">Узел-3</option>
+                        
                     </select>
                     <svg class="ar-chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m5 8 5 5 5-5"/>
