@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <title>Detailing Center | AR-просмотр узлов</title>
+        <style>
+          /* The overlay alone is responsive. Leave the AR.js camera and viewport untouched. */
+          :root {
+            --ar-u: 1px;
+            --ar-edge: calc(14 * var(--ar-u));
+            --ar-accent: #72e8d0;
+            --ar-ink: #f4fbff;
+            --ar-muted: #bed0d7;
+          }
+          @media (pointer: coarse) and (max-device-width: 640px) {
+            :root { --ar-u: clamp(1px, .25vw, 2.5px); }
+          }
+          .ar-hud {
+            position: fixed;
+            z-index: 1000;
+            left: var(--ar-edge);
+            width: max-content;
+            max-width: calc(100vw - 2 * var(--ar-edge));
+            box-sizing: border-box;
+            color: var(--ar-ink);
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            -webkit-text-size-adjust: 100%;
+          }
+          .ar-hud [hidden], .ar-hud[hidden] { display: none !important; }
+          .ar-panel {
+            top: var(--ar-edge);
+            display: grid;
+            gap: calc(10 * var(--ar-u));
+            width: calc(294 * var(--ar-u));
+            padding: calc(14 * var(--ar-u));
+            border: 1px solid #90d8dd4a;
+            border-radius: calc(18 * var(--ar-u));
+            background: linear-gradient(155deg, #1a303aef, #101c28f2 65%);
+            box-shadow: 0 calc(8 * var(--ar-u)) calc(25 * var(--ar-u)) #06121d57;
+          }
+          .ar-brand { display: flex; align-items: center; gap: calc(9 * var(--ar-u)); }
+          .ar-brand-icon {
+            display: grid;
+            flex: none;
+            place-items: center;
+            width: calc(34 * var(--ar-u));
+            height: calc(34 * var(--ar-u));
+            color: var(--ar-accent);
+            background: #72e8d018;
+            border: 1px solid #72e8d040;
+            border-radius: calc(10 * var(--ar-u));
+          }
+          .ar-brand-icon svg { width: 63%; height: 63%; }
+          .ar-brand-title { display: block; font-size: calc(16 * var(--ar-u)); font-weight: 700; line-height: 1.2; }
+          .ar-brand-note { display: block; margin-top: calc(2 * var(--ar-u)); color: var(--ar-muted);
+                           font-size: calc(11 * var(--ar-u)); line-height: 1.2; }
+          .ar-control-label { display: block; margin-bottom: calc(4 * var(--ar-u)); color: var(--ar-muted);
+                              font-size: calc(12 * var(--ar-u)); }
+          .ar-select-wrap { display: block; position: relative; }
+          .ar-select {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            min-height: calc(44 * var(--ar-u));
+            appearance: none;
+            -webkit-appearance: none;
+            color-scheme: dark;
+            padding: calc(9 * var(--ar-u)) calc(35 * var(--ar-u)) calc(9 * var(--ar-u)) calc(12 * var(--ar-u));
+            border: 1px solid #b3e9ed60;
+            border-radius: calc(11 * var(--ar-u));
+            background: #253b47;
+            color: var(--ar-ink);
+            font: 650 calc(16 * var(--ar-u))/1.2 system-ui, sans-serif;
+            cursor: pointer;
+            transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+          }
+          .ar-select:focus, .ar-select:active {
+            border-color: var(--ar-accent);
+            box-shadow: 0 0 0 calc(2 * var(--ar-u)) #72e8d044;
+          }
+          .ar-select:focus-visible, .ar-contact:focus-visible {
+            outline: calc(2 * var(--ar-u)) solid var(--ar-accent);
+            outline-offset: calc(2 * var(--ar-u));
+          }
+          .ar-select:active { background-color: #34535c; transform: scale(.985); }
+          .ar-chevron {
+            width: calc(16 * var(--ar-u));
+            height: calc(16 * var(--ar-u));
+            position: absolute;
+            top: 50%;
+            right: calc(11 * var(--ar-u));
+            transform: translateY(-50%);
+            color: var(--ar-accent);
+            pointer-events: none;
+          }
+          .ar-status-line {
+            display: flex;
+            align-items: flex-start;
+            gap: calc(7 * var(--ar-u));
+            margin: 0;
+            padding: calc(7 * var(--ar-u)) calc(9 * var(--ar-u));
+            border-radius: calc(9 * var(--ar-u));
+            background: #07141b80;
+            color: #d6e7ed;
+            font-size: calc(12 * var(--ar-u));
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+          }
+          .ar-status-dot {
+            width: calc(7 * var(--ar-u)); height: calc(7 * var(--ar-u)); flex: none;
+            border-radius: 50%; background: #ffd28f; margin-top: calc(4 * var(--ar-u));
+          }
+          .ar-status-line[data-state="tracked"] .ar-status-dot { background: var(--ar-accent); }
+          .ar-status-line[data-state="error"] .ar-status-dot { background: #ff9f9f; }
+          .ar-contacts {
+            bottom: max(var(--ar-edge), env(safe-area-inset-bottom));
+            display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--ar-u));
+            padding: calc(5 * var(--ar-u));
+            border: 1px solid #90d8dd4a;
+            border-radius: calc(14 * var(--ar-u));
+            background: #101e2bee;
+            box-shadow: 0 calc(5 * var(--ar-u)) calc(16 * var(--ar-u)) #06121d50;
+          }
+          .ar-contact {
+            display: inline-flex; align-items: center; gap: calc(6 * var(--ar-u));
+            min-height: calc(44 * var(--ar-u)); box-sizing: border-box;
+            padding: 0 calc(10 * var(--ar-u)); border-radius: calc(9 * var(--ar-u));
+            color: var(--ar-ink); background: #72e8d016;
+            text-decoration: none; font-size: calc(13 * var(--ar-u)); font-weight: 650;
+            transition: background-color .16s ease;
+          }
+          .ar-contact:hover, .ar-contact:active { background: #72e8d035; }
+          .ar-contact svg { width: calc(16 * var(--ar-u)); height: calc(16 * var(--ar-u)); color: var(--ar-accent); }
+          @media (prefers-reduced-motion: reduce) {
+            .ar-select, .ar-contact { transition: none; }
+            .ar-select:active { transform: none; }
+          }
+        </style>
+        <script src="https://aframe.io/releases/1.0.4/aframe.min.js"></script>
+        <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+        <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-detector.js"></script>
+        <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-handler.js"></script>
+    </head>
+
+    <body style="margin: 0; overflow: hidden;">
+        <a-scene
+            vr-mode-ui="enabled: false;"
+            loading-screen="enabled: false;"
+            renderer="logarithmicDepthBuffer: true;"
+            arjs="trackingMethod: best; sourceType: webcam; debugUIEnabled: false;"
+            id="scene"
+            embedded
+            gesture-detector
+        >
+            <a-marker
+                type="pattern"
+                preset="custom"
+                url="assets/marker.patt"
+                raycaster="objects: .clickable"
+                emitevents="true"
+                cursor="fuse: false; rayOrigin: mouse;"
+                id="markerA"
+            >
+                <a-entity id="bowser-model" scale="0.5 0.5 0.5"
+                          class="clickable" gesture-handler>
+                    <a-entity id="ar-cube" gltf-model="url(assets/asset.glb)"
+                              visible="false"></a-entity>
+                    <a-entity id="ar-column" gltf-model="url(assets/column.glb)"
+                              visible="false"></a-entity>
+                    <a-entity id="ar-node-1"
+                              visible="false"></a-entity>
+                </a-entity>
+            </a-marker>
+
+            <a-entity camera></a-entity>
+        </a-scene>
+
+        <section class="ar-hud ar-panel" aria-label="Выбор модели в AR">
+            <div class="ar-brand">
+                <span class="ar-brand-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                        <path d="M12 2.8 21 7.8v8.4l-9 5-9-5V7.8l9-5Z M3 7.8l9 5 9-5 M12 12.8v8.4"/>
+                    </svg>
+                </span>
+                <div><span class="ar-brand-title">Detailing Center</span><span class="ar-brand-note">Проверка AR: загрузка по выбору</span></div>
+            </div>
+            <div>
+                <label for="model-select" class="ar-control-label">Узел</label>
+                <span class="ar-select-wrap">
+                    <select id="model-select" class="ar-select">
+                        <option value="assets/asset.glb">Куб</option>
+                        <option value="assets/column.glb">Колонна</option>
+                        <option value="assets/node-1.glb">Узел-1</option>
+                    </select>
+                    <svg class="ar-chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m5 8 5 5 5-5"/>
+                    </svg>
+                </span>
+            </div>
+            <p class="ar-status-line">
+                <span class="ar-status-dot" aria-hidden="true"></span>
+                <span id="model-status" role="status">Наведи камеру на метку.</span>
+            </p>
+        </section>
+
+        <nav class="ar-hud ar-contacts" aria-label="Связаться с Detailing Center" hidden>
+            <!-- Вставь адреса своих профилей после двоеточий ниже, в объекте profiles. -->
+            <a id="ar-linkedin" class="ar-contact" target="_blank" rel="noopener noreferrer" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                    <path d="M5.5 8a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5ZM4 10h3v10H4zm5 0h2.9v1.4h.05A3.2 3.2 0 0 1 14.8 10c3 0 3.7 1.9 3.7 4.3V20h-3v-5.15c0-1.23-.02-2.35-1.47-2.35-1.47 0-2.03 1.12-2.03 2.26V20H9z"/>
+                </svg>
+                LinkedIn
+            </a>
+            <a id="ar-instagram" class="ar-contact" target="_blank" rel="noopener noreferrer" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3.5" y="3.5" width="17" height="17" rx="5"/>
+                    <circle cx="12" cy="12" r="4"/>
+                    <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>
+                </svg>
+                Instagram
+            </a>
+        </nav>
+        <script>
+          (() => {
+            const profiles = {
+              linkedin: 'https://www.linkedin.com/in/nursultan-tynybekov/',
+              instagram: 'https://www.instagram.com/nurtynybek/',
+              threads: 'https://www.threads.com/@nurtynybek'
+            };
+            for (const [network, address] of Object.entries(profiles)) {
+              if (!address.trim()) continue;
+              try {
+                const url = new URL(address);
+                if (url.protocol !== 'https:') continue;
+                const link = document.getElementById('ar-' + network);
+                link.href = url.href;
+                link.hidden = false;
+                link.parentElement.hidden = false;
+              } catch { /* Keep incomplete URLs hidden. */ }
+            }
+          })();
+        </script>
+
+        <script>
+          (() => {
+            const marker = document.getElementById('markerA');
+            const menu = document.getElementById('model-select');
+            const message = document.getElementById('model-status');
+            const models = [
+              { path: 'assets/asset.glb', name: 'Куб', el: document.getElementById('ar-cube') },
+              { path: 'assets/column.glb', name: 'Колонна', el: document.getElementById('ar-column') },
+              { path: 'assets/node-1.glb', name: 'Узел-1', deferred: true, el: document.getElementById('ar-node-1') }
+            ];
+            let shown = null;
+            let markerSeen = false;
+            let loadError = '';
+            menu.value = models[0].path;
+
+            function update() {
+              const wanted = models.find(item => item.path === menu.value);
+              if (!wanted) return;
+
+              if (wanted.state === 'ready') {
+                shown = wanted;
+              } else if (wanted.state === 'error') {
+                loadError = 'Не удалось загрузить ' + wanted.path + '.';
+                if (shown) menu.value = shown.path;
+              }
+
+              for (const item of models) {
+                item.el.setAttribute('visible', item === shown);
+              }
+
+              const tracking = markerSeen ? 'Метка найдена.' : 'Метка не найдена.';
+              const loading = wanted.state === 'loading' ? ' Загрузка: ' + wanted.name + '…' : '';
+              const status = tracking + (loadError ? ' ' + loadError : loading);
+              message.parentElement.dataset.state = loadError ? 'error' : markerSeen ? 'tracked' : 'searching';
+              if (message.textContent !== status) message.textContent = status;
+            }
+
+            for (const item of models) {
+              item.state = item.deferred ? 'idle' : item.el.getObject3D?.('mesh') ? 'ready' : 'loading';
+              item.el.addEventListener('model-loaded', () => {
+                item.state = 'ready';
+                update();
+              });
+              item.el.addEventListener('model-error', () => {
+                item.state = 'error';
+                update();
+              });
+            }
+            menu.addEventListener('change', () => {
+              loadError = '';
+              const wanted = models.find(item => item.path === menu.value);
+              if (wanted?.state === 'idle') {
+                wanted.state = 'loading';
+                wanted.el.setAttribute('gltf-model', 'url(' + wanted.path + ')');
+              }
+              update();
+            });
+            marker.addEventListener('markerFound', () => {
+              markerSeen = true;
+              update();
+            });
+            marker.addEventListener('markerLost', () => {
+              markerSeen = false;
+              update();
+            });
+            update();
+          })();
+        </script>
+    </body>
+</html>
