@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <title>AR: куб и колонна</title>
+        <script src="https://aframe.io/releases/1.0.4/aframe.min.js"></script>
+        <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+        <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-detector.js"></script>
+        <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-handler.js"></script>
+    </head>
+
+    <body style="margin: 0; overflow: hidden;">
+        <a-scene
+            vr-mode-ui="enabled: false;"
+            loading-screen="enabled: false;"
+            renderer="logarithmicDepthBuffer: true;"
+            arjs="trackingMethod: best; sourceType: webcam; debugUIEnabled: false;"
+            id="scene"
+            embedded
+            gesture-detector
+        >
+            <a-marker
+                type="pattern"
+                preset="custom"
+                url="assets/marker.patt"
+                raycaster="objects: .clickable"
+                emitevents="true"
+                cursor="fuse: false; rayOrigin: mouse;"
+                id="markerA"
+            >
+                <a-entity id="bowser-model" scale="0.5 0.5 0.5"
+                          class="clickable" gesture-handler>
+                    <a-entity id="ar-cube" gltf-model="url(assets/asset.glb)"
+                              visible="false"></a-entity>
+                    <a-entity id="ar-column" gltf-model="url(assets/column.glb)"
+                              visible="false"></a-entity>
+                </a-entity>
+            </a-marker>
+
+            <a-entity camera></a-entity>
+        </a-scene>
+
+        <label style="position: fixed; top: 12px; left: 12px; z-index: 1000;
+              max-width: calc(100vw - 40px); padding: 8px; background: white; color: #111; font: 16px sans-serif;">
+              УЗЕЛ:
+                <select id="model-select">
+                    <option value="assets/asset.glb">Куб</option>
+                    <option value="assets/column.glb">Колонна</option>
+                </select>
+            <small id="model-status" role="status" style="display: block;"></small>
+        </label>
+
+        <script>
+          (() => {
+            const marker = document.getElementById('markerA');
+            const menu = document.getElementById('model-select');
+            const message = document.getElementById('model-status');
+            const models = [
+              { path: 'assets/asset.glb', name: 'Куб', el: document.getElementById('ar-cube') },
+              { path: 'assets/column.glb', name: 'Колонна', el: document.getElementById('ar-column') }
+            ];
+            let shown = null;
+            let markerSeen = false;
+            let loadError = '';
+            menu.value = models[0].path;
+
+            function update() {
+              const wanted = models.find(item => item.path === menu.value);
+              if (!wanted) return;
+
+              if (wanted.state === 'ready') {
+                shown = wanted;
+              } else if (wanted.state === 'error') {
+                loadError = 'Не удалось загрузить ' + wanted.path + '.';
+                if (shown) menu.value = shown.path;
+              }
+
+              for (const item of models) {
+                item.el.setAttribute('visible', item === shown);
+              }
+
+              const parts = [markerSeen ? 'Метка видна.' : 'Метка не видна. Наведи камеру на неё.'];
+              if (loadError) parts.push(loadError);
+              if (shown) parts.push('Выбрано: ' + shown.name + '.');
+              if (wanted.state === 'loading') parts.push('Загрузка: ' + wanted.name + '…');
+              message.textContent = parts.join(' ');
+            }
+
+            for (const item of models) {
+              item.state = item.el.getObject3D?.('mesh') ? 'ready' : 'loading';
+              item.el.addEventListener('model-loaded', () => {
+                item.state = 'ready';
+                update();
+              });
+              item.el.addEventListener('model-error', () => {
+                item.state = 'error';
+                update();
+              });
+            }
+            menu.addEventListener('change', () => {
+              loadError = '';
+              update();
+            });
+            marker.addEventListener('markerFound', () => {
+              markerSeen = true;
+              update();
+            });
+            marker.addEventListener('markerLost', () => {
+              markerSeen = false;
+              update();
+            });
+            update();
+          })();
+        </script>
+    </body>
+</html>
