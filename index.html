@@ -163,7 +163,7 @@
             >
                 <a-entity id="bowser-model" scale="0.5 0.5 0.5"
                           class="clickable" gesture-handler>
-                    <a-entity id="ar-cube" gltf-model="url(assets/asset.glb)"
+                    <a-entity id="ar-node-1" gltf-model="url(assets/node-1.glb)"
                               visible="false"></a-entity>
                     <a-entity id="ar-column" gltf-model="url(assets/column.glb)"
                               visible="false"></a-entity>
@@ -244,7 +244,7 @@
             const menu = document.getElementById('model-select');
             const message = document.getElementById('model-status');
             const models = [
-              { path: 'assets/asset.glb', name: 'Куб', el: document.getElementById('ar-cube') },
+              { path: 'assets/asset.glb', name: 'Узел-1', el: document.getElementById('ar-node-1') },
               { path: 'assets/column.glb', name: 'Колонна', el: document.getElementById('ar-column') }
             ];
             let shown = null;
