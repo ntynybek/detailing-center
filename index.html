@@ -48,15 +48,36 @@
                     <option value="assets/asset.glb">Куб</option>
                     <option value="assets/column.glb">Колонна</option>
                 </select>
-                </label>
+            <small id="model-status" role="status" style="display: block;"></small>
+        </label>
 
-                <script>
-                const menu = document.getElementById('model-select');
-                const model = document.getElementById('bowser-model');
+        <script>
+            const menu = document.getElementById('model-select');
+            const model = document.getElementById('bowser-model');
+            const status = document.getElementById('model-status');
+            let current = 'assets/asset.glb';
+            let request = 0;
+            menu.value = current;
 
-                menu.addEventListener('change', () => {
-                    model.setAttribute('gltf-model', `url(${menu.value})`);
-                });
-                </script>
+            menu.addEventListener('change', async () => {
+                const src = menu.value;
+                const id = ++request;
+                status.textContent = '';
+                if (src === current) return;
+
+                try {
+                const response = await fetch(src, { method: 'HEAD', cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                if (id !== request) return;
+
+                model.setAttribute('gltf-model', `url(${src})`);
+                current = src;
+                } catch {
+                if (id !== request) return;
+                menu.value = current;
+                status.textContent = `Файл недоступен: ${src}`;
+                }
+            });
+        </script>
     </body>
 </html>
