@@ -169,6 +169,8 @@
                               visible="false"></a-entity>
                     <a-entity id="ar-node-1"
                               visible="false"></a-entity>
+                    <a-entity id="ar-node-3"
+                              visible="false"></a-entity>
                 </a-entity>
             </a-marker>
 
@@ -191,6 +193,7 @@
                         <option value="assets/asset.glb">Куб</option>
                         <option value="assets/column.glb">Колонна</option>
                         <option value="assets/node-1.glb">Узел-1</option>
+                        <option value="assets/node-3.glb">Узел-3</option>
                     </select>
                     <svg class="ar-chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m5 8 5 5 5-5"/>
@@ -249,7 +252,8 @@
             const models = [
               { path: 'assets/asset.glb', name: 'Куб', el: document.getElementById('ar-cube') },
               { path: 'assets/column.glb', name: 'Колонна', el: document.getElementById('ar-column') },
-              { path: 'assets/node-1.glb', name: 'Узел-1', deferred: true, el: document.getElementById('ar-node-1') }
+              { path: 'assets/node-1.glb', name: 'Узел-1', deferred: true, el: document.getElementById('ar-node-1') },
+              { path: 'assets/node-3.glb', name: 'Узел-3', deferred: true, el: document.getElementById('ar-node-3') }
             ];
             let shown = null;
             let markerSeen = false;
