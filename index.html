@@ -193,6 +193,89 @@
             outline: calc(2 * var(--ar-u)) solid var(--ar-accent);
             outline-offset: calc(2 * var(--ar-u));
           }
+          .ar-panel {
+            gap: calc(5 * var(--ar-u));
+            width: calc(248 * var(--ar-u));
+            padding: calc(5 * var(--ar-u));
+            border-radius: calc(14 * var(--ar-u));
+          }
+          .ar-toolbar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) calc(16 * var(--ar-u)) calc(44 * var(--ar-u));
+            align-items: center;
+            gap: calc(5 * var(--ar-u));
+          }
+          .ar-toolbar .ar-select { text-overflow: ellipsis; }
+          .ar-visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            border: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+          }
+          .ar-marker-light {
+            justify-self: center;
+            width: calc(7 * var(--ar-u));
+            height: calc(7 * var(--ar-u));
+            border-radius: 50%;
+            background: #ffd28f;
+          }
+          .ar-marker-light[data-tracked="true"] {
+            background: var(--ar-accent);
+            box-shadow: 0 0 calc(6 * var(--ar-u)) #72e8d06b;
+          }
+          .ar-tool-button {
+            box-sizing: border-box;
+            display: inline-grid;
+            place-items: center;
+            min-width: calc(44 * var(--ar-u));
+            min-height: calc(44 * var(--ar-u));
+            padding: 0;
+            border: 1px solid #90d8dd4a;
+            border-radius: calc(10 * var(--ar-u));
+            color: var(--ar-accent);
+            background: #203642;
+            cursor: pointer;
+            touch-action: manipulation;
+          }
+          .ar-tool-button svg { width: calc(20 * var(--ar-u)); height: calc(20 * var(--ar-u)); }
+          .ar-tool-button:is(:active, [aria-expanded="true"]),
+          .ar-clean-button:active { background: #34535c; border-color: var(--ar-accent); }
+          .ar-tool-button:focus-visible, .ar-clean-button:focus-visible {
+            outline: calc(2 * var(--ar-u)) solid var(--ar-accent);
+            outline-offset: calc(2 * var(--ar-u));
+          }
+          .ar-status-line { margin: 0; }
+          .ar-status-line[data-quiet="true"] { border-radius: 0; }
+          .ar-settings-panel {
+            display: grid;
+            gap: calc(8 * var(--ar-u));
+            padding: calc(6 * var(--ar-u)) calc(5 * var(--ar-u)) calc(5 * var(--ar-u));
+            max-height: calc(100vh - 110 * var(--ar-u));
+            overflow: auto;
+          }
+          .ar-settings-panel .ar-brand { padding: calc(2 * var(--ar-u)); }
+          .ar-settings-panel .ar-move-reset { padding-inline: calc(3 * var(--ar-u)); }
+          .ar-clean-button {
+            min-height: calc(44 * var(--ar-u));
+            padding: calc(5 * var(--ar-u)) calc(8 * var(--ar-u));
+            border: 1px solid #90d8dd4a;
+            border-radius: calc(10 * var(--ar-u));
+            background: #253b47;
+            color: var(--ar-ink);
+            font: 650 calc(13 * var(--ar-u))/1.2 system-ui, sans-serif;
+            cursor: pointer;
+          }
+          .ar-restore {
+            top: var(--ar-edge);
+            width: calc(44 * var(--ar-u));
+            background: #101e2bee;
+          }
+          body.ar-clean-view .ar-contacts { display: none; }
         </style>
         <script src="https://aframe.io/releases/1.0.4/aframe.min.js"></script>
         <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
@@ -227,17 +310,9 @@
             <a-entity camera></a-entity>
         </a-scene>
 
-        <section class="ar-hud ar-panel" aria-label="Выбор модели в AR">
-            <div class="ar-brand">
-                <span class="ar-brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
-                        <path d="M12 2.8 21 7.8v8.4l-9 5-9-5V7.8l9-5Z M3 7.8l9 5 9-5 M12 12.8v8.4"/>
-                    </svg>
-                </span>
-                <div><span class="ar-brand-title">Detailing Center</span><span class="ar-brand-note">AR-просмотр узлов</span></div>
-            </div>
-            <div>
-                <label for="model-select" class="ar-control-label">Узел</label>
+        <section class="ar-hud ar-panel" id="ar-toolbar" aria-label="Просмотр узла в AR">
+            <div class="ar-toolbar">
+                <label for="model-select" class="ar-visually-hidden">Узел</label>
                 <span class="ar-select-wrap">
                     <!-- Новый узел: добавь GLB в assets и одну строку option ниже. -->
                     <select id="model-select" class="ar-select">
@@ -249,11 +324,26 @@
                         <path d="m5 8 5 5 5-5"/>
                     </svg>
                 </span>
+                <span id="ar-marker-light" class="ar-marker-light" role="img" aria-label="Метка не найдена" title="Метка не найдена"></span>
+                <button type="button" id="ar-settings-toggle" class="ar-tool-button" aria-label="Настройки просмотра" title="Настройки просмотра" aria-controls="ar-settings-panel" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>
+                    </svg>
+                </button>
             </div>
             <p class="ar-status-line">
                 <span class="ar-status-dot" aria-hidden="true"></span>
                 <span id="model-status" role="status">Наведи камеру на метку.</span>
             </p>
+            <div class="ar-settings-panel" id="ar-settings-panel" hidden>
+            <div class="ar-brand">
+                <span class="ar-brand-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                        <path d="M12 2.8 21 7.8v8.4l-9 5-9-5V7.8l9-5Z M3 7.8l9 5 9-5 M12 12.8v8.4"/>
+                    </svg>
+                </span>
+                <div><span class="ar-brand-title">Detailing Center</span><span class="ar-brand-note">AR-просмотр узлов</span></div>
+            </div>
             <details class="ar-move">
                 <summary>Сдвиг модели</summary>
                 <p class="ar-move-hint" id="ar-move-hint">Стрелки сдвигают модель по плоскости метки.</p>
@@ -267,7 +357,14 @@
                     <button type="button" class="ar-move-reset" data-move="reset">Сбросить сдвиг</button>
                 </fieldset>
             </details>
+                <button type="button" id="ar-clean" class="ar-clean-button">Только модель</button>
+            </div>
         </section>
+        <button type="button" id="ar-restore" class="ar-hud ar-tool-button ar-restore" aria-label="Показать меню AR" title="Показать меню AR" aria-controls="ar-toolbar" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 6h14M5 12h14M5 18h14"/>
+            </svg>
+        </button>
 
         <nav class="ar-hud ar-contacts" aria-label="Связаться с Detailing Center" hidden>
             <!-- Вставь адреса своих профилей после двоеточий ниже, в объекте profiles. -->
@@ -312,6 +409,7 @@
             const marker = document.getElementById('markerA');
             const menu = document.getElementById('model-select');
             const message = document.getElementById('model-status');
+            const markerLight = document.getElementById('ar-marker-light');
             const modelRoot = document.getElementById('bowser-model');
             const moveGroup = document.getElementById('ar-move-controls');
             const moveHint = document.getElementById('ar-move-hint');
@@ -360,6 +458,15 @@
               const status = parts.join(' ');
               message.parentElement.dataset.state =
                 wanted.state === 'error' ? 'error' : markerSeen ? 'tracked' : 'searching';
+              const markerLabel = markerSeen ? 'Метка найдена' : 'Метка не найдена';
+              if (markerLight.dataset.tracked !== String(markerSeen)) {
+                markerLight.dataset.tracked = String(markerSeen);
+                markerLight.setAttribute('aria-label', markerLabel);
+                markerLight.title = markerLabel;
+              }
+              const quiet = markerSeen && wanted.state === 'ready' && wanted === shown;
+              message.parentElement.dataset.quiet = String(quiet);
+              message.parentElement.classList.toggle('ar-visually-hidden', quiet);
               if (message.textContent !== status) message.textContent = status;
             }
 
@@ -422,6 +529,38 @@
               applyShift();
             });
             selectModel();
+          })();
+        </script>
+        <script>
+          (() => {
+            const bar = document.getElementById('ar-toolbar');
+            const settings = document.getElementById('ar-settings-panel');
+            const toggle = document.getElementById('ar-settings-toggle');
+            const clean = document.getElementById('ar-clean');
+            const restore = document.getElementById('ar-restore');
+            function setSettings(open) {
+              settings.hidden = !open;
+              toggle.setAttribute('aria-expanded', String(open));
+            }
+            function setClean(enabled) {
+              setSettings(false);
+              bar.hidden = enabled;
+              restore.hidden = !enabled;
+              document.body.classList.toggle('ar-clean-view', enabled);
+              (enabled ? restore : toggle).focus({ preventScroll: true });
+            }
+            toggle.addEventListener('click', () => setSettings(settings.hidden));
+            clean.addEventListener('click', () => setClean(true));
+            restore.addEventListener('click', () => setClean(false));
+            document.addEventListener('keydown', event => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return;
+              if (bar.hidden) setClean(false);
+              else if (!settings.hidden) {
+                setSettings(false);
+                toggle.focus({ preventScroll: true });
+              } else return;
+              event.preventDefault();
+            });
           })();
         </script>
     </body>
