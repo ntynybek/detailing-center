@@ -306,9 +306,7 @@
                 cursor="fuse: false; rayOrigin: mouse;"
                 id="markerA"
             >
-                <a-entity id="bowser-model" scale="0.5 0.5 0.5">
-                  <a-entity id="spin-pivot"></a-entity>
-                    <!-- <a-entity id="bowser-model" scale="0.5 0.5 0.5" class="clickable" gesture-handler>-->
+                <a-entity id="bowser-model" scale="0.5 0.5 0.5" id="bowser-model" scale="0.5 0.5 0.5" class="clickable" gesture-handler>
                 </a-entity>
             </a-marker>
 
@@ -412,7 +410,6 @@
 
         <script>
           (() => {
-            const spinPivot = document.getElementById('spin-pivot');
             const marker = document.getElementById('markerA');
             const menu = document.getElementById('model-select');
             const message = document.getElementById('model-status');
@@ -500,7 +497,7 @@
                 if (previous) previous.remove();
                 el.setAttribute('visible', false);
                 watch(wanted, el);
-                (spinPivot || modelRoot).appendChild(el);
+                modelRoot.appendChild(el);
                 el.setAttribute('gltf-model', 'url(' + wanted.path + ')');
               }
               update();
